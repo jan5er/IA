@@ -1,5 +1,3 @@
-use std::arch::x86_64;
-
 use num_bigint::{BigInt, BigUint};
 
 pub fn modular_exponetiation(base: &BigUint, exponent: &BigUint, modulus: &BigUint) -> BigUint {
@@ -45,7 +43,7 @@ pub fn extended_euclid(a: &BigInt, b: &BigInt) -> (BigInt, BigInt, BigInt) {
 }
 
 pub fn modular_linear_equation_solver(a: &BigUint, b: &BigUint, n: &BigUint) -> Option<BigUint> {
-    let (d, x, y) = extended_euclid(&BigInt::from(a.clone()), &BigInt::from(n.clone()));
+    let (d, x, _y) = extended_euclid(&BigInt::from(a.clone()), &BigInt::from(n.clone()));
     let zero = BigInt::from(0);
     let b = BigInt::from(b.clone());
     let n = BigInt::from(n.clone());

@@ -16,22 +16,41 @@ pub struct RsaKeyValues {
     pub d: BigUint,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub enum PrimeMethod {
+    Naive,
+    MillerRabin,
+}
+
 pub enum RsaKeyType {
     PublicKey,
     PrivateKey,
 }
 
-pub fn key_generator(lcg: &mut lcg::Lcg) -> RsaKeyValues {
+pub fn key_generator(lcg: &mut lcg::Lcg, bits_size: usize, method: PrimeMethod, s: usize) -> RsaKeyValues {
     let one = BigUint::from(1u32);
     let two = BigUint::from(2u32);
     
+    let mut tries = 0;
     let (prime1, prime2) = loop {
-        let prime1 = prime_tests::miller_rabin_prime_generator(lcg, 10, 10);
-        let prime2 = prime_tests::miller_rabin_prime_generator(lcg, 10, 10);
+        let (prime1, prime2) = match method {
+            PrimeMethod::Naive => (
+                prime_tests::naive_prime_generator(lcg, bits_size),
+                prime_tests::naive_prime_generator(lcg, bits_size),
+            ),
+            PrimeMethod::MillerRabin => (
+                prime_tests::miller_rabin_prime_generator(lcg, bits_size, s),
+                prime_tests::miller_rabin_prime_generator(lcg, bits_size, s),
+            ),
+        };
 
         if prime1 != prime2 { break (prime1, prime2); }
+        // Pri zelo majhnih praštevilih (3-4 biti) bi se brez premika stanja LCG lahko isti par p == q ponavljal v nedogled
+        tries += 1;
+        for _ in 0..tries { lcg.next(); }
     };
 
+    println!("p: {}, \nq: {}", prime1.to_str_radix(2), prime2.to_str_radix(2));
     let n: BigUint = &prime1 * &prime2;
     let phi_n: BigUint = (&prime1 - &one) * (&prime2 - &one);
 

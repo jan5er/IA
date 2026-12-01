@@ -7,6 +7,7 @@ mod prime_tests;
 mod math;
 mod rsa;
 mod bits;
+mod server;
 
 fn get_time_seed() -> u32 {
     return SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos() as u32;
@@ -23,7 +24,8 @@ fn menu() {
     println!("------------------------");
 }
 
-fn main() {
+// Stara konzolna verzija: cargo run --release -- --cli
+fn cli_main() {
     // let seed: u32 = get_time_seed();
     let seed: u32 = 0;
     let mut lcg = lcg::Lcg::new(seed);
@@ -59,7 +61,7 @@ fn main() {
             }
             4 => {
                 println!("Generating RSA keys...");
-                let rsa_keys = rsa::key_generator(&mut lcg);
+                let rsa_keys = rsa::key_generator(&mut lcg, 10, rsa::PrimeMethod::MillerRabin, 10);
                 println!("RSA keys generated:");
                 println!("n: {}", rsa_keys.n);
                 println!("e: {}", rsa_keys.e);
@@ -92,4 +94,12 @@ fn main() {
     }
 
 
-}   
+}
+
+fn main() {
+    if std::env::args().any(|a| a == "--cli") {
+        cli_main();
+    } else {
+        server::run();
+    }
+}

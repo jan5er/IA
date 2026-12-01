@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LCG · Primes · RSA</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Main">
+    <div class="brand">LCG · Primes · RSA<small>Izbrani algoritmi · Naloga 1.1 + 1.2</small></div>
+    <a href="#dashboard" data-tab="dashboard">Dashboard</a>
+    <a href="#random" data-tab="random">Random numbers</a>
+    <a href="#primes" data-tab="primes">Primes</a>
+    <a href="#rsa" data-tab="rsa">RSA</a>
+    <a href="#benchmarks" data-tab="benchmarks">Benchmarks</a>
+    <a href="#report" data-tab="report">Report / PDF</a>
+    <div class="spacer"></div>
+    <button class="btn" id="theme-toggle" type="button">Toggle theme</button>
+  </nav>
+
+  <main>
+    <!-- ============ DASHBOARD ============ -->
+    <section class="tab" id="tab-dashboard">
+      <div class="page-head">
+        <div><h2>Dashboard</h2><p>Overview of the generator, current RSA keys and measurements.</p></div>
+        <div class="row" style="margin:0">
+          <button class="btn primary" id="run-all" type="button">Run everything (histogram + all benchmarks)</button>
+          <button class="btn" id="stop-all" type="button" hidden>Stop</button>
+        </div>
+      </div>
+      <div class="progress"><i id="runall-progress"></i></div>
+      <div class="grid g4" id="kpis"></div>
+      <div class="grid g2">
+        <article class="card"><header><h3>Current RSA key pair</h3><span class="tag">pubkey.txt / privkey.txt</span></header><div id="dash-keys"></div></article>
+        <article class="card"><header><h3>Recent activity</h3></header><ul class="log" id="activity"></ul></article>
+      </div>
+      <div class="grid g2" style="margin-top:16px">
+        <article class="card"><header><h3>Prime generation: naive vs Miller–Rabin</h3><a href="#benchmarks" class="tag">details</a></header><div class="chart" id="dash-chart-prime"></div></article>
+        <article class="card"><header><h3>LCG uniformity (histogram)</h3><a href="#random" class="tag">details</a></header><div class="chart" id="dash-chart-hist"></div></article>
+      </div>
+    </section>
+
+    <!-- ============ RANDOM ============ -->
+    <section class="tab" id="tab-random">
+      <div class="page-head"><div><h2>Random numbers (LCG)</h2><p>Super-Duper generator LCG(2³², 69069, 1, seed) with arbitrary-size numbers built from 32-bit chunks.</p></div></div>
+      <div class="grid g2">
+        <article class="card">
+          <header><h3>Generate</h3><span class="tag">Task 1.1</span></header>
+          <div class="row">
+            <label class="check"><input type="radio" name="rmode" value="interval" checked> number in interval [x, y]</label>
+            <label class="check"><input type="radio" name="rmode" value="bits"> random n-bit number</label>
+          </div>
+          <div class="row" id="r-interval">
+            <div class="field">x (min)<input type="text" id="r-min" value="10" style="width:150px"></div>
+            <div class="field">y (max)<input type="text" id="r-max" value="100" style="width:150px"></div>
+          </div>
+          <div class="row" id="r-bits" hidden><div class="field">bits<input type="number" id="r-nbits" value="128" min="1" max="4096"></div></div>
+          <div class="row">
+            <div class="field">count<input type="number" id="r-count" value="10" min="1" max="10000"></div>
+            <button class="btn primary" id="r-go" type="button">Generate</button>
+          </div>
+          <div class="out" id="r-out"></div><div class="msg" id="r-msg"></div>
+        </article>
+        <article class="card">
+          <header><h3>Seed</h3><span class="tag">LCG state</span></header>
+          <p class="hint">The generator starts at seed 0 (deterministic: the same session gives the same numbers). Reseeding restarts the sequence.</p>
+          <div class="row">
+            <div class="field">seed R₀<input type="number" id="seed-val" value="0" min="0" max="4294967295" style="width:150px"></div>
+            <button class="btn" id="seed-set" type="button">Set seed</button>
+            <button class="btn" id="seed-time" type="button">Use time seed</button>
+          </div>
+          <div class="msg" id="seed-msg"></div>
+        </article>
+      </div>
+      <article class="card" style="margin-top:16px">
+        <header><h3>Uniformity analysis — histogram</h3><span class="tag">Task 1.1</span></header>
+        <p class="hint">Draws many numbers with RANDOM(min, max) and counts occurrences. A good generator gives a flat histogram.</p>
+        <div class="row">
+          <div class="field">samples<input type="number" id="h-samples" value="1000000" min="1000" max="50000000" style="width:130px"></div>
+          <div class="field">min<input type="number" id="h-min" value="1"></div>
+          <div class="field">max<input type="number" id="h-max" value="1000"></div>
+          <div class="field">group bars by<select id="h-group"><option>1</option><option>2</option><option>5</option><option>10</option><option>25</option><option>50</option></select></div>
+          <button class="btn primary" id="h-go" type="button">Run</button>
+        </div>
+        <div class="progress"><i id="h-progress"></i></div>
+        <div class="hist-stats" id="h-stats"></div>
+        <div class="chart" id="c-hist"></div>
+        <div class="msg" id="h-msg"></div>
+        <p class="hint" id="h-comment" style="margin-top:8px"></p>
+      </article>
+    </section>
+
+    <!-- ============ PRIMES ============ -->
+    <section class="tab" id="tab-primes">
+      <div class="page-head"><div><h2>Prime numbers</h2><p>Naive trial division vs. Miller–Rabin, using the LCG as the source of candidates.</p></div></div>
+      <div class="grid g2">
+        <article class="card">
+          <header><h3>Generate an n-bit prime</h3><span class="tag">Task 1.1</span></header>
+          <div class="row">
+            <div class="field">bits n<input type="number" id="p-bits" value="32" min="2" max="4096"></div>
+            <div class="field">method<select id="p-method"><option value="mr">Miller–Rabin</option><option value="naive">Naive</option></select></div>
+            <div class="field">s (MR rounds)<input type="number" id="p-s" value="10" min="1" max="1000"></div>
+            <button class="btn primary" id="p-go" type="button">Generate</button>
+          </div>
+          <p class="hint">Naive is limited to <span id="naive-cap">48</span> bits (it runs in O(√p)). The assignment limits task 1.1 to 32 bits; Miller–Rabin goes up to 4096.</p>
+          <dl class="kv" id="p-result"></dl><div class="msg" id="p-msg"></div>
+          <div class="table-wrap"><table id="p-history" hidden><thead><tr><th>#</th><th>method</th><th>bits</th><th>prime</th><th>time</th></tr></thead><tbody></tbody></table></div>
+        </article>
+        <article class="card">
+          <header><h3>Test whether a number is prime</h3><span class="tag">Task 1.1</span></header>
+          <div class="row"><div class="field grow">number<input type="text" id="t-n" value="2147483647"></div></div>
+          <div class="row">
+            <div class="field">s (MR rounds)<input type="number" id="t-s" value="10" min="1" max="1000"></div>
+            <button class="btn primary" id="t-go" type="button">Test with both methods</button>
+          </div>
+          <table id="t-table" hidden><thead><tr><th>method</th><th>verdict</th><th>time</th></tr></thead><tbody></tbody></table>
+          <div class="msg" id="t-msg"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ RSA ============ -->
+    <section class="tab" id="tab-rsa">
+      <div class="page-head"><div><h2>RSA</h2><p>Key generation, and encryption / decryption of arbitrary files in blocks of ⌊log₂ n⌋ bits (ciphertext blocks use one bit more).</p></div></div>
+      <div class="grid g2">
+        <article class="card">
+          <header><h3>Generate key pair</h3><span class="tag">Task 1.2</span></header>
+          <div class="row">
+            <div class="field">bits of p and q<input type="number" id="k-bits" value="10" min="3" max="2048"></div>
+            <div class="field">prime method<select id="k-method"><option value="mr">Miller–Rabin</option><option value="naive">Naive</option></select></div>
+            <div class="field">s<input type="number" id="k-s" value="10" min="1" max="1000"></div>
+            <button class="btn primary" id="k-go" type="button">Generate &amp; save</button>
+          </div>
+          <p class="hint">Saves <code>pubkey.txt</code> (e,n) and <code>privkey.txt</code> (d,n) next to the program. Base version: up to 15 bits; larger sizes (e.g. 512 → 1024-bit n) work too. Large keys take noticeably longer — run the app with <code>--release</code>.</p>
+          <dl class="kv" id="k-result"></dl><div class="msg" id="k-msg"></div>
+        </article>
+        <article class="card">
+          <header><h3>Saved keys</h3><button class="btn link" id="k-refresh" type="button">refresh</button></header>
+          <div id="rsa-keys"></div>
+        </article>
+      </div>
+      <div class="grid g2" style="margin-top:16px">
+        <article class="card" id="enc-card">
+          <header><h3>Encrypt a file</h3><span class="tag">public key</span></header>
+          <div class="row"><div class="field grow">file (any type: text, image, PDF…)<input type="file" id="e-file"></div></div>
+          <div class="row"><div class="field grow">key<select id="e-keysrc"><option value="saved">saved pubkey.txt</option><option value="paste">paste key "e,n"</option></select></div></div>
+          <div class="row" id="e-paste" hidden><div class="field grow"><textarea id="e-key" rows="2" placeholder="e,n"></textarea></div></div>
+          <div class="row"><button class="btn primary" id="e-go" type="button">Encrypt &amp; download enc.bin</button></div>
+          <dl class="kv" id="e-result"></dl><div class="msg" id="e-msg"></div>
+        </article>
+        <article class="card" id="dec-card">
+          <header><h3>Decrypt a file</h3><span class="tag">private key</span></header>
+          <div class="row"><div class="field grow">encrypted file (enc.bin)<input type="file" id="d-file"></div></div>
+          <div class="row"><div class="field grow">key<select id="d-keysrc"><option value="saved">saved privkey.txt</option><option value="paste">paste key "d,n"</option></select></div></div>
+          <div class="row" id="d-paste" hidden><div class="field grow"><textarea id="d-key" rows="2" placeholder="d,n"></textarea></div></div>
+          <div class="row"><button class="btn primary" id="d-go" type="button">Decrypt &amp; download</button></div>
+          <dl class="kv" id="d-result"></dl><div class="msg" id="d-msg"></div>
+          <div class="out" id="d-preview"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ BENCHMARKS ============ -->
+    <section class="tab" id="tab-benchmarks">
+      <div class="page-head">
+        <div><h2>Benchmarks</h2><p>Every point is the mean of several repetitions, each with a different random number (the LCG keeps advancing).</p></div>
+        <div class="row" style="margin:0"><button class="btn primary" id="b-run-all" type="button">Run all benchmarks</button></div>
+      </div>
+      <div id="bench-cards"></div>
+    </section>
+
+    <!-- ============ REPORT ============ -->
+    <section class="tab" id="tab-report">
+      <div class="page-head no-print">
+        <div><h2>Report</h2><p>All charts with an editable comment. Use “Save as PDF” in the print dialog to get the PDF to hand in.</p></div>
+        <div class="row" style="margin:0"><button class="btn primary" id="print-btn" type="button">Print / save as PDF</button></div>
+      </div>
+      <h2 class="print-only">LCG, prime generation and RSA — analysis</h2>
+      <div id="report-body"></div>
+    </section>
+  </main>
+</div>
+<script src="/charts.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

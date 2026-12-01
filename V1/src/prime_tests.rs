@@ -42,12 +42,32 @@ pub fn naive_prime_generator(lcg: &mut lcg::Lcg, bits_size: usize) -> BigUint {
     }
 }
 
+// Naivni test praštevilskosti za podano število (isti postopek kot v naivni metodi zgoraj, samo brez generiranja kandidata)
+pub fn naive_prime_test(n: &BigUint) -> bool {
+    let zero = BigUint::from(0u32);
+    let two = BigUint::from(2u32);
+
+    if *n < two { return false; }
+    if *n == two { return true; }
+    if n % &two == zero { return false; }
+
+    let mut potential_divisor = BigUint::from(3u32);
+    while (&potential_divisor * &potential_divisor) <= *n {
+        if n % &potential_divisor == zero {
+            return false;
+        }
+        potential_divisor += &two;
+    }
+    return true;
+}
+
 pub fn miller_rabin_test(lcg: &mut lcg::Lcg, prime_candidate: BigUint, s: usize) -> MillerRabinResult {
     let zero: BigUint = BigUint::from(0u32);
     let one = BigUint::from(1u32);
     let two: BigUint = BigUint::from(2u32);
     let three: BigUint = BigUint::from(3u32);
 
+    if prime_candidate < two { return MillerRabinResult::CompositeNumber; } // 0 in 1 nista 
     if prime_candidate <= three { return MillerRabinResult::Prime; }
     if &prime_candidate % &two == zero { return MillerRabinResult::CompositeNumber; } 
 
