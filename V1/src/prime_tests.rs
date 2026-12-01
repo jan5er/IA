@@ -47,7 +47,7 @@ pub fn naive_prime_generator(lcg: &mut lcg::Lcg, bits_size: usize) -> BigUint {
     }
 }
 
-/// Naivni test praštevilskosti (iste ideje kot NAIVNA, le da testira dano število)
+/// Naivni test (isto kod naive_prime_gen samo za testiranje)
 pub fn naive_is_prime(number: &BigUint) -> bool {
     let zero: BigUint = BigUint::from(0u32);
     let two: BigUint = BigUint::from(2u32);

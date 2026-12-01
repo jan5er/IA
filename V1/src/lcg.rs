@@ -39,7 +39,7 @@ impl Lcg {
         candidate:  01011100 01111100 01010000 10011100
         >> (32 - 4):                                0101
         */
-        candidate >>= number_of_chunks * 32 - bits_size;
+        candidate >>= number_of_chunks * 32 - bits_size; 
 
         candidate |= BigUint::from(1u32) << (bits_size - 1); // Nastavimo MSb na 1 da 100% dobimo bits_size-bitno število
         candidate |= BigUint::from(1u32); // Nastavimo še LSb na 1 da dobimo liho število in potem dejansko ne rabimo še enega checka pozneje

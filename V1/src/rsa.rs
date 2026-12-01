@@ -33,6 +33,9 @@ impl PrimeMethod {
     }
 }
 
+/// Največje število bitov, ki jih naivna metoda še zmore v sprejemljivem času
+pub const NAIVE_MAX_BITS: usize = 32;
+
 /// Generira praštevilo z izbrano metodo
 pub fn generate_prime(lcg: &mut lcg::Lcg, bits: usize, method: PrimeMethod, s: usize) -> BigUint {
     match method {
