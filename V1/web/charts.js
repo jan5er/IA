@@ -1,5 +1,3 @@
-// Minimal dependency-free SVG charts (line chart with min–max band, bar/histogram chart).
-// Colours come from CSS custom properties so light/dark themes work and charts re-render on change.
 (function (global) {
   const registry = new Set();
   const cv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();

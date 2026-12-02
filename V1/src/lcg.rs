@@ -66,6 +66,17 @@ impl Lcg {
     }
 
     pub fn random(&mut self, min: &BigUint, max: &BigUint) -> BigUint {
-        return min + (self.generate_random_bits(max.bits() as usize) % (max - min + BigUint::from(1u32)));
+        // RANDOM(x, y) = x + LCG() mod (y-x+1)
+        let range = max - min + BigUint::from(1u32); // range = y - x + 1
+        let range_bits = range.bits() as usize;
+        let chunks = if range_bits <= 32 { 1 } else { (range_bits + 31) / 32 + 1 };
+
+        let mut value = BigUint::from(0u32);
+        for _ in 0..chunks {
+            value <<= 32;
+            value += BigUint::from(self.next());
+        }
+
+        return min + (value % range);
     }
 }
